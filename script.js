@@ -6,7 +6,12 @@
 
   // Sticky nav border on scroll
   const nav = document.querySelector(".nav");
-  const onScroll = () => nav.classList.toggle("is-scrolled", window.scrollY > 10);
+  let ticking = false;
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { nav.classList.toggle("is-scrolled", window.scrollY > 10); ticking = false; });
+  };
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
 
@@ -65,35 +70,6 @@
     });
   }, { threshold: 0.6 });
   counters.forEach((c) => statsIO.observe(c));
-
-  // Live site previews: lazy-load each site in a scaled, non-interactive iframe.
-  // If a site blocks framing or is slow, the branded fallback tile stays visible.
-  const frames = document.querySelectorAll(".preview__frame[data-src]");
-  const fit = (box) => {
-    const iframe = box.querySelector("iframe");
-    if (iframe) iframe.style.transform = `scale(${box.clientWidth / 1440})`;
-  };
-  const loadFrame = (box) => {
-    const iframe = document.createElement("iframe");
-    iframe.src = box.dataset.src;
-    iframe.title = "Preview of " + box.dataset.src;
-    iframe.loading = "lazy";
-    iframe.tabIndex = -1;
-    iframe.setAttribute("aria-hidden", "true");
-    iframe.setAttribute("scrolling", "no");
-    iframe.setAttribute("sandbox", "allow-scripts allow-same-origin");
-    iframe.addEventListener("load", () => iframe.classList.add("is-loaded"));
-    box.appendChild(iframe);
-    fit(box);
-  };
-  const frameIO = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) { loadFrame(entry.target); frameIO.unobserve(entry.target); }
-    });
-  }, { rootMargin: "200px 0px" });
-  frames.forEach((f) => frameIO.observe(f));
-  const ro = new ResizeObserver((entries) => entries.forEach((e) => fit(e.target)));
-  frames.forEach((f) => ro.observe(f));
 
   // Project filters
   const filterBtns = document.querySelectorAll(".filter");
